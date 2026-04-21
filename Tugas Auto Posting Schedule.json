@@ -1,0 +1,219 @@
+{
+  "name": "Tugas Auto Posting Schedule",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        48
+      ],
+      "id": "33812fab-bff5-4c50-877f-2a027988ece1",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM",
+          "mode": "list",
+          "cachedResultName": "Auto Posting Scheduler",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1127987468,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM/edit#gid=1127987468"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1104,
+        48
+      ],
+      "id": "252e925f-abc2-4eb3-bf2b-fdae80719c7f",
+      "name": "Ambi Data Posting",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wD0ZVdszIHRjQrFg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst now = DateTime.now().setZone('Asia/Jakarta');\nconst postsToSend = [];\n\nfor (const item of items) {\n  const row = item.json;\n\n  const status = row['Status']?.toString().trim().toLowerCase();\n  const dateStr = row['Scheduled Date']?.toString().trim();\n  const timeStr = row['Scheduled Time']?.toString().trim();\n\n  console.log('DATA:', status, dateStr, timeStr);\n\n  if (status === 'pending' && dateStr && timeStr) {\n\n    const jsDate = new Date(`${dateStr} ${timeStr}`);\n    const scheduledTime = DateTime.fromJSDate(jsDate).setZone('Asia/Jakarta');\n\n    console.log('PARSED:', scheduledTime.toISO(), scheduledTime.isValid);\n\n    if (scheduledTime.isValid && scheduledTime <= now) {\n      postsToSend.push(item);\n    }\n  }\n}\n\nreturn postsToSend.length ? postsToSend : items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        48
+      ],
+      "id": "14b876e9-eac3-4569-bc16-3ff05dd867f9",
+      "name": "Filter Ready Post"
+    },
+    {
+      "parameters": {
+        "chatId": "5750402632",
+        "text": "={{ $json.Content }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        48
+      ],
+      "id": "c8f5ae1a-e1fb-4da4-8282-ca741c9f522e",
+      "name": "Send a text message",
+      "webhookId": "eb292e27-db64-4333-8ad0-473bf94dbe9d",
+      "credentials": {
+        "telegramApi": {
+          "id": "EPn7vJ4iB0k2NU7a",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f103b0a4-007b-4197-bc2b-c837e86dd55b",
+              "name": "=row_number",
+              "value": "={{ $('Filter Ready Post').item.json.row_number }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1744,
+        48
+      ],
+      "id": "c38120b9-4a7a-474d-b763-f56ab43fe56a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM",
+          "mode": "list",
+          "cachedResultName": "Auto Posting Scheduler",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1127987468,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FZOOG9P8ZuBM0E72rOPFDEFeeQYdWVfzFioaYcBh-JM/edit#gid=1127987468"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1952,
+        48
+      ],
+      "id": "3d89bad8-9e69-44c2-ba38-537bd34ed8fc",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "wD0ZVdszIHRjQrFg",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ambi Data Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambi Data Posting": {
+      "main": [
+        [
+          {
+            "node": "Filter Ready Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Ready Post": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ab3b96c4-33e3-472e-a281-1cd47e24013f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4a268a197cab69b7b01791b2eb64a852564584d5fcdfc029046cc1b9e3793fa7"
+  },
+  "id": "yO665dJHycsuiHqq",
+  "tags": []
+}
